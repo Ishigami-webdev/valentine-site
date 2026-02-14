@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ishigami 💘 Mairy</title>
+
+  <style>
+    /* FX PAGE */
+.fxPage{ padding:0; position:relative; overflow:hidden; }
+#fxCanvas{ position:absolute; inset:0; width:100%; height:100%; display:block; z-index:0; }
+
+.fxCard{
+  position:relative; z-index:1;
+  margin:42px 36px;
+  max-width:860px;
+  padding:18px;
+  border-radius:18px;
+  background: rgba(0,0,0,.28);
+  border:1px solid rgba(255,255,255,.16);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+.fxSub{ color: rgba(255,255,255,.72); }
+.fxCut{ margin-top:12px; min-height:28px; font-weight:900; color: rgba(255,255,255,.92); }
+
+/* fade overlay */
+.stage{ position:relative; }
+.stageFade{
+  position:absolute; inset:0;
+  background: rgba(0,0,0,.45);
+  opacity:0;
+  pointer-events:none;
+  transition: opacity .45s ease;
+  z-index:10;
+}
+.stageFade.on{ opacity:1; }
+
+    :root{
+      --bg1:#0b0b12;
+      --bg2:#1a0f2e;
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.72);
+      --accent:#ff4d8d;
+      --accent2:#7c4dff;
+      --shadow: 0 20px 60px rgba(0,0,0,.45);
+      --radius: 22px;
+      --glass: rgba(255,255,255,.08);
+      --glass2: rgba(255,255,255,.05);
+      --border: rgba(255,255,255,.12);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(255,77,141,.20), transparent 60%),
+        radial-gradient(900px 600px at 80% 30%, rgba(124,77,255,.20), transparent 60%),
+        linear-gradient(160deg, var(--bg1), var(--bg2));
+      min-height:100vh;
+      overflow:hidden;
+    }
+
+    /* floating hearts background */
+    .hearts{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0;}
+    .heart{
+      position:absolute;
+      width:14px; height:14px;
+      transform:rotate(45deg);
+      background:rgba(255,77,141,.55);
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,.25));
+      animation: floatUp linear infinite;
+      border-radius:4px;
+    }
+    .heart:before,.heart:after{
+      content:"";
+      position:absolute;
+      width:14px;height:14px;
+      background:inherit;
+      border-radius:50%;
+    }
+    .heart:before{left:-7px; top:0;}
+    .heart:after{top:-7px; left:0;}
+    @keyframes floatUp{
+      from{ transform:translateY(110vh) rotate(45deg); opacity:0;}
+      10%{opacity:1;}
+      to{ transform:translateY(-20vh) rotate(45deg); opacity:0;}
+    }
+
+    .wrap{
+      height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      position:relative;
+      z-index:1;
+    }
+    .stage{
+      width:min(980px, 100%);
+      height:min(600px, 82vh);
+      position:relative;
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      background:linear-gradient(180deg, var(--glass), var(--glass2));
+      border:1px solid var(--border);
+      overflow:hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    /* pages slider */
+    .pages{
+      height:100%;
+      display:flex;
+      transition: transform 900ms cubic-bezier(.2,.9,.2,1);
+      will-change: transform;
+    }
+    .page{
+      min-width:100%;
+      height:100%;
+      padding:42px 36px;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      gap:18px;
+      position:relative;
+    }
+
+    .tag{
+      display:inline-flex;
+      width:max-content;
+      padding:8px 12px;
+      border-radius:999px;
+      background:rgba(255,255,255,.09);
+      border:1px solid rgba(255,255,255,.14);
+      color:var(--muted);
+      font-size:13px;
+    }
+    h1{
+      margin:0;
+      font-size: clamp(32px, 4vw, 56px);
+      line-height:1.05;
+      letter-spacing:-.8px;
+    }
+    p{
+      margin:0;
+      color:var(--muted);
+      font-size: clamp(15px, 1.7vw, 18px);
+      line-height:1.55;
+    }
+
+    /* buttons */
+    .btnRow{display:flex; gap:12px; flex-wrap:wrap; margin-top:12px; align-items:center;}
+    .btn{
+      border:none;
+      cursor:pointer;
+      padding:14px 18px;
+      border-radius:14px;
+      font-weight:900;
+      font-size:16px;
+      transition: transform .2s ease, filter .2s ease, box-shadow .2s ease, background .2s ease;
+      user-select:none;
+    }
+    .btn:active{transform: scale(.98)}
+    .btnYes{
+      background: linear-gradient(135deg, var(--accent), #ff7aa9);
+      color:#12030a;
+      box-shadow: 0 16px 35px rgba(255,77,141,.35);
+    }
+    .btnNo{
+      background: rgba(255,255,255,.08);
+      color:var(--text);
+      border:1px solid rgba(255,255,255,.18);
+    }
+    .hint{font-size:13px; color:rgba(255,255,255,.60)}
+    .toast{
+      position:absolute; left:36px; bottom:26px;
+      padding:10px 12px; border-radius:12px;
+      background:rgba(0,0,0,.28);
+      border:1px solid rgba(255,255,255,.14);
+      color:rgba(255,255,255,.78);
+      font-size:13px;
+      opacity:0; transform: translateY(10px);
+      transition: all .25s ease;
+    }
+    .toast.show{opacity:1; transform: translateY(0);}
+
+    /* Page 1 arena */
+    .arena{ position:relative; height:92px; margin-top:12px; }
+    .arena button{ position:absolute; top:0; left:0; }
+
+   /* Page 2 card */
+#page2{ overflow:auto; }
+
+.card{
+  max-width: 860px;
+  border-radius:18px;
+  background: rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.12);
+  padding:18px;
+
+  /* scroll fix */
+  max-height: 62vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.card::-webkit-scrollbar{ width:10px; }
+.card::-webkit-scrollbar-thumb{
+  background: rgba(255,255,255,.18);
+  border-radius: 999px;
+}
+
+    .card h2{ margin:0 0 10px 0; font-size:20px; }
+    .divider{ height:1px; background: rgba(255,255,255,.12); margin:14px 0; }
+    .chipRow{ display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+    .chip{
+      padding:10px 12px;
+      border-radius:999px;
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.14);
+      color: rgba(255,255,255,.88);
+      cursor:pointer;
+      font-weight:800;
+      font-size:14px;
+      transition: transform .15s ease, filter .15s ease;
+    }
+    .chip:hover{ transform: translateY(-1px); filter: brightness(1.05); }
+    .chip.correct{ outline:2px solid rgba(124,77,255,.55); }
+    .chip.wrong{ outline:2px solid rgba(255,77,141,.55); }
+
+    .resultBox{
+      margin-top:12px;
+      padding:12px 12px;
+      border-radius:14px;
+      background: rgba(0,0,0,.20);
+      border:1px solid rgba(255,255,255,.12);
+      color: rgba(255,255,255,.86);
+      min-height:48px;
+      display:flex;
+      align-items:center;
+    }
+
+    /* Page 3 letter (text only) */
+    .letterCard{
+      max-width: 860px;
+      padding:18px 18px;
+      border-radius:18px;
+      background: rgba(0,0,0,.22);
+      border:1px solid rgba(255,255,255,.16);
+      backdrop-filter: blur(6px);
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+    .letterCard::-webkit-scrollbar{width:10px;}
+    .letterCard::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18); border-radius:999px;}
+    .letterText{white-space:pre-wrap; line-height:1.65; color:rgba(255,255,255,.9); font-size:17px;}
+
+    /* Page 4 reply */
+    .replyBox{
+      max-width: 860px;
+      padding:18px;
+      border-radius:18px;
+      background: rgba(255,255,255,.07);
+      border:1px solid rgba(255,255,255,.12);
+    }
+    .input{
+      width:100%;
+      min-height:120px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.18);
+      color: rgba(255,255,255,.9);
+      padding:12px 12px;
+      outline:none;
+      font-size:15px;
+      resize: vertical;
+    }
+    .small{font-size:13px; color:rgba(255,255,255,.65)}
+  </style>
+</head>
+
+<body>
+  <div class="hearts" id="hearts"></div>
+
+  <div class="wrap">
+    <div class="stage">
+      <!-- ADDED (fade overlay) -->
+      <div class="stageFade" id="stageFade"></div>
+
+      <div class="pages" id="pages">
+
+        <!-- PAGE 1 -->
+        <section class="page" id="page1">
+          <div class="tag">for Mairy 💌</div>
+          <h1>Will you be my Valentine? 💘</h1>
+          <p>Be honest… but also choose wisely 😌</p>
+
+          <div class="arena" id="arena">
+            <button class="btn btnYes" id="yesBtn">Yes 💖</button>
+            <button class="btn btnNo"  id="noBtn">No 🙃</button>
+          </div>
+
+          <div class="hint" id="hint">Try clicking “No” (if you dare).</div>
+          <div class="toast" id="toast">Nice try 😌</div>
+        </section>
+
+        <!-- PAGE 2 (ONLY SLIDE 2 + MINI GAME) -->
+        <section class="page" id="page2">
+          <div class="tag">By Ishigami</div>
+          <h1>Okay… quick vibe check 💖</h1>
+          <p>Lemme see you really love me or not😌</p>
+
+          <div class="card">
+            <h2>Slide 2 — Our memories</h2>
+            <p>
+              When I first met you in the neighborhood, I was surprised by how different you were—so full of life,
+              so active, so effortlessly cheerful. You had this energy that pulled me in without warning.
+              <br><br>
+              At first, I couldn’t fully believe you really loved me. I was cautious, scared to trust too fast.
+              But little by little, you made it safe. My heart softened again and again… until I realized it
+              was already yours.
+              <br><br>
+              We fought, we loved, we kissed, and we stayed close through everything. Every laugh, every tear,
+              every quiet second became part of us. Those moments are stuck in my heart for real.
+            </p>
+
+            <div class="divider"></div>
+
+            <h2 style="margin-bottom:6px;">Mini-game: “How well do you know me?”</h2>
+            <p class="small" style="margin-top:0;">
+              Pick the best answer. (Spoiler: the correct answer is always the one that keeps you with me 💀💘)
+            </p>
+
+            <div id="quizArea"></div>
+
+            <div class="resultBox" id="resultBox">Answer the questions to unlock “Next ➜”</div>
+
+            <div class="btnRow">
+              <button class="btn btnYes" id="unlockBtn" disabled style="filter: grayscale(1); opacity:.65;">
+                Next ➜ (Locked)
+              </button>
+              <button class="btn btnNo" id="resetBtn">Reset</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 3 (TEXT ONLY) -->
+        <section class="page" id="page3">
+          <div class="letterCard">
+            <div class="tag">from Ishigami 💌</div>
+            <h1 style="margin-top:10px;">Mairy…</h1>
+            <div class="letterText" id="finalLetter"></div>
+
+            <div class="btnRow" style="margin-top:14px;">
+              <button class="btn btnYes" id="toReplyBtn">Next ➜</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADDED: PAGE 4 FX (LOVE CHECK + FLOWER + RAIN) -->
+        <section class="page fxPage" id="page4fx">
+          <canvas id="fxCanvas"></canvas>
+
+          <div class="fxCard">
+            <div class="tag">be honest.</div>
+            <h1 id="fxTitle">Do you still love me?</h1>
+            <p id="fxSub" class="fxSub">Be honest and serious.</p>
+
+            <div class="btnRow" id="fxBtns">
+              <button class="btn btnYes" id="loveYes">Yes</button>
+              <button class="btn btnNo"  id="loveNo">No</button>
+            </div>
+
+            <div class="fxCut" id="fxCut"></div>
+          </div>
+        </section>
+
+        <!-- PAGE 4 (RESPONSE) -->
+        <section class="page" id="page4">
+          <div class="tag">reply time 💬</div>
+          <h1>Send me a response 🥹</h1>
+          <p>My username: <b id="myUser">@htett234</b></p>
+
+          <div class="replyBox">
+            <p class="small" style="margin:0 0 10px 0;">Type your message, tap Copy, then send it to me anywhere.</p>
+            <textarea class="input" id="replyText" placeholder="Say something sweet 😌"></textarea>
+
+            <div class="btnRow" style="margin-top:12px;">
+              <button class="btn btnYes" id="copyBtn">Copy message</button>
+              <a class="btn btnNo" id="mailBtn" href="#" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center;">Send via Email</a>
+            </div>
+            <p class="small" style="margin:10px 0 0 0;">Copy is the most reliable.</p>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== PERSONALIZE ======
+    const YOUR_NAME = "Ishigami";
+    const HER_NAME  = "Mairy";
+    const USERNAME  = "@Ishigami2";
+    const EMAIL_TO  = "htett234@gmail.com";
+
+    const LETTER_PAGE3 =
+`Hey ${HER_NAME} 💕
+
+Okay I’m not even gonna act cool… I like you, a lot.
+
+You’re the kind of person that makes a normal day feel less heavy. You got this energy that pulls me in,
+and somehow you made my heart feel safe without even trying.
+
+So yeah… this is me shooting my shot properly:
+If I’m your Valentine, I promise to treat you like the main character. Always.
+
+Happy Valentine’s Day 💘
+
+Yours,
+— ${YOUR_NAME}`;
+
+    // ====== hearts background ======
+    const hearts = document.getElementById("hearts");
+    function spawnHeart(){
+      const h = document.createElement("div");
+      h.className = "heart";
+      const size = 10 + Math.random()*14;
+      h.style.width = size+"px";
+      h.style.height = size+"px";
+      h.style.left = (Math.random()*100)+"vw";
+      h.style.animationDuration = (5 + Math.random()*6)+"s";
+      h.style.animationDelay = (-Math.random()*6)+"s";
+      h.style.opacity = (0.25 + Math.random()*0.65);
+      hearts.appendChild(h);
+      setTimeout(()=>h.remove(), 12000);
+    }
+    for(let i=0;i<20;i++) spawnHeart();
+    setInterval(spawnHeart, 450);
+
+    // ====== pages slider ======
+    const pages = document.getElementById("pages");
+    function goPage(i){
+      pages.style.transform = `translateX(${-i*100}%)`;
+    }
+
+    // ====== Page 1: Yes/No troll (simple & reliable) ======
+    const arena = document.getElementById("arena");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn  = document.getElementById("noBtn");
+    const toast  = document.getElementById("toast");
+    const hint   = document.getElementById("hint");
+
+    let noClicks = 0;
+    let yesScale = 1;
+
+    function layoutStart(){
+      yesBtn.style.left = "0px";
+      yesBtn.style.top = "0px";
+      noBtn.style.left  = "160px";
+      noBtn.style.top   = "0px";
+    }
+    layoutStart();
+
+    function showToast(msg){
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(()=>toast.classList.remove("show"), 900);
+    }
+
+    function moveNo(){
+      const rect = arena.getBoundingClientRect();
+      const maxX = Math.max(0, rect.width - noBtn.offsetWidth);
+      const maxY = Math.max(0, rect.height - noBtn.offsetHeight);
+      noBtn.style.left = (Math.random()*maxX) + "px";
+      noBtn.style.top  = (Math.random()*maxY) + "px";
+    }
+
+    noBtn.addEventListener("click", () => {
+      noClicks++;
+      yesScale = Math.min(2.4, yesScale + 0.2);
+      yesBtn.style.transform = `scale(${yesScale})`;
+      moveNo();
+      showToast(noClicks < 3 ? "Nice try 😌" : (noClicks < 6 ? "Be serious 😂" : "Just click YES 😤💘"));
+      hint.textContent = noClicks < 4 ? "…still trying to say no?" : "Okay you’re trolling. Click YES 💖";
+    });
+    noBtn.addEventListener("mouseenter", () => { if(noClicks >= 1) moveNo(); });
+
+    yesBtn.addEventListener("click", () => {
+      goPage(1);
+    });
+
+    // ====== Page 2: Mini-game quiz unlock ======
+    const quizArea  = document.getElementById("quizArea");
+    const resultBox = document.getElementById("resultBox");
+    const unlockBtn = document.getElementById("unlockBtn");
+    const resetBtn  = document.getElementById("resetBtn");
+
+    // “Correct” answers are indices (0-based)
+    const quiz = [
+      {
+        q: "What’s my favorite vibe when I’m with you?",
+        a: ["Peaceful + safe", "Cold + Disrespectful", "I pretend I’m chill but I’m not"],
+        correct: 0,
+        correctMsg: "W answer. You really get me 😌",
+        wrongMsg: "Nahhh 😭 try again. You know it’s the one that’s basically “you = peace”."
+      },
+      {
+        q: "If you text me “I miss you”, what do I do?",
+        a: ["Miss you harder", "Act cold and ignore you", "Send Cold reply"],
+        correct: 0,
+        correctMsg: "Exactly. I’m folding instantly 😭💘",
+        wrongMsg: "Cap detected 🧢 I’m not surviving that message."
+      },
+      {
+        q: "What’s the correct Valentine outcome?",
+        a: ["You + me = locked in", "You click No", "We pretend this is not romantic"],
+        correct: 0,
+        correctMsg: "Correct. We’re locked in fr 🔒💖",
+        wrongMsg: "Wrong answer… but I’ll let you retry because I’m nice 😤"
+      }
+    ];
+
+    const picked = new Array(quiz.length).fill(null);
+
+    function renderQuiz(){
+      quizArea.innerHTML = "";
+      quiz.forEach((item, idx) => {
+        const wrap = document.createElement("div");
+        wrap.style.marginTop = "10px";
+
+        const q = document.createElement("div");
+        q.style.fontWeight = "900";
+        q.style.marginBottom = "8px";
+        q.textContent = `${idx+1}) ${item.q}`;
+        wrap.appendChild(q);
+
+        const row = document.createElement("div");
+        row.className = "chipRow";
+
+        item.a.forEach((ans, aIdx) => {
+          const chip = document.createElement("button");
+          chip.className = "chip";
+          chip.type = "button";
+          chip.textContent = ans;
+
+          chip.addEventListener("click", () => {
+            // clear styles in this question
+            row.querySelectorAll(".chip").forEach(c => c.classList.remove("correct","wrong"));
+
+            picked[idx] = aIdx;
+            if(aIdx === item.correct){
+              chip.classList.add("correct");
+              resultBox.textContent = item.correctMsg;
+            } else {
+              chip.classList.add("wrong");
+              resultBox.textContent = item.wrongMsg;
+            }
+            checkUnlock();
+          });
+
+          row.appendChild(chip);
+        });
+
+        wrap.appendChild(row);
+        quizArea.appendChild(wrap);
+      });
+    }
+
+    function checkUnlock(){
+      const allAnswered = picked.every(v => v !== null);
+      const allCorrect  = quiz.every((item, i) => picked[i] === item.correct);
+
+      if(allAnswered && allCorrect){
+        unlockBtn.disabled = false;
+        unlockBtn.style.filter = "none";
+        unlockBtn.style.opacity = "1";
+        unlockBtn.textContent = "Next ➜ (Unlocked 💖)";
+        resultBox.textContent = "Okayyy you passed 😭💘 now come get your Valentine reward ➜";
+      } else if(allAnswered && !allCorrect){
+        unlockBtn.disabled = true;
+        unlockBtn.style.filter = "grayscale(1)";
+        unlockBtn.style.opacity = ".65";
+        unlockBtn.textContent = "Next ➜ (Locked)";
+      }
+    }
+
+    unlockBtn.addEventListener("click", () => {
+      if(unlockBtn.disabled) return;
+      goPage(2);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      for(let i=0;i<picked.length;i++) picked[i] = null;
+      renderQuiz();
+      unlockBtn.disabled = true;
+      unlockBtn.style.filter = "grayscale(1)";
+      unlockBtn.style.opacity = ".65";
+      unlockBtn.textContent = "Next ➜ (Locked)";
+      resultBox.textContent = "Answer the questions to unlock “Next ➜”";
+    });
+
+    renderQuiz();
+
+    // ====== Page 3 letter ======
+    const finalLetter = document.getElementById("finalLetter");
+    finalLetter.textContent = LETTER_PAGE3;
+
+    // CHANGED: now goes to FX page (index 3) and starts FX
+   document.getElementById("toReplyBtn").addEventListener("click", () => {
+  goPage(3);
+  requestAnimationFrame(() => requestAnimationFrame(startFX));
+});
+
+    // ====== Page 4 reply ======
+    document.getElementById("myUser").textContent = USERNAME;
+    const replyText = document.getElementById("replyText");
+    const copyBtn = document.getElementById("copyBtn");
+    const mailBtn = document.getElementById("mailBtn");
+
+    copyBtn.addEventListener("click", async () => {
+      const msg = replyText.value.trim() || "Happy Valentine’s Day 💘";
+      try{
+        await navigator.clipboard.writeText(msg);
+        copyBtn.textContent = "Copied ✅";
+        setTimeout(()=>copyBtn.textContent="Copy message", 1200);
+      }catch(e){
+        copyBtn.textContent = "Copy failed 😭";
+        setTimeout(()=>copyBtn.textContent="Copy message", 1200);
+      }
+    });
+
+    mailBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const msg = encodeURIComponent(replyText.value.trim() || "Happy Valentine’s Day 💘");
+      const subject = encodeURIComponent("Valentine reply for Ishigami 💘");
+      window.location.href = `mailto:${EMAIL_TO}?subject=${subject}&body=${msg}`;
+    });
+
+    // ====== FX PAGE (flowers + rain + choices) ======
+    const stageFade = document.getElementById("stageFade");
+
+    function fadeToPage(targetIndex){
+      stageFade.classList.add("on");
+      setTimeout(()=> goPage(targetIndex), 260);
+      setTimeout(()=> stageFade.classList.remove("on"), 740);
+    }
+
+    const fxCanvas = document.getElementById("fxCanvas");
+    const fxTitle = document.getElementById("fxTitle");
+    const fxSub   = document.getElementById("fxSub");
+    const fxBtns  = document.getElementById("fxBtns");
+    const fxCut   = document.getElementById("fxCut");
+
+    const loveYes = document.getElementById("loveYes");
+    const loveNo  = document.getElementById("loveNo");
+
+    let fxRunning = false;
+    let fxRAF = null;
+
+    let petals = [];
+    let drops = [];
+
+    function resizeFX(){
+      if(!fxCanvas) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      fxCanvas.width  = fxCanvas.clientWidth * dpr;
+      fxCanvas.height = fxCanvas.clientHeight * dpr;
+      const ctx = fxCanvas.getContext("2d");
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+
+    window.addEventListener("resize", () => {
+      if(fxRunning) resizeFX();
+    });
+
+    function initFX(){
+      petals = [];
+      drops = [];
+
+      const w = fxCanvas.clientWidth;
+      const h = fxCanvas.clientHeight;
+
+      // petals (flower vibe)
+      for(let i=0;i<28;i++){
+        petals.push({
+          x: Math.random()*w,
+          y: Math.random()*h,
+          r: 3 + Math.random()*6,
+          vy: 0.5 + Math.random()*1.4,
+          vx: -0.35 + Math.random()*0.7,
+          rot: Math.random()*Math.PI*2,
+          vr: (-0.03 + Math.random()*0.06),
+          hue: 330 + Math.random()*20,
+          a: 0.35 + Math.random()*0.35
+        });
+      }
+
+      // rain
+      for(let i=0;i<90;i++){
+        drops.push({
+          x: Math.random()*w,
+          y: Math.random()*h,
+          len: 10 + Math.random()*18,
+          vy: 7 + Math.random()*11,
+          vx: -1.2,
+          a: 0.08 + Math.random()*0.12
+        });
+      }
+    }
+
+    function drawPetal(ctx, p){
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.rot);
+
+  // 5-petal flower
+  for(let k=0;k<5;k++){
+    ctx.rotate((Math.PI*2)/5);
+    ctx.beginPath();
+    ctx.ellipse(0, -p.r*1.2, p.r*1.0, p.r*1.7, 0, 0, Math.PI*2);
+    ctx.fillStyle = `hsla(${p.hue}, 95%, 75%, ${Math.min(0.85, p.a + 0.25)})`;
+    ctx.fill();
+  }
+
+  // center
+  ctx.beginPath();
+  ctx.arc(0, 0, p.r*0.7, 0, Math.PI*2);
+  ctx.fillStyle = `hsla(${p.hue-30}, 95%, 60%, ${Math.min(0.9, p.a + 0.3)})`;
+  ctx.fill();
+
+  ctx.restore();
+}
+
+
+    function loopFX(){
+      if(!fxRunning) return;
+
+      const ctx = fxCanvas.getContext("2d");
+      const w = fxCanvas.clientWidth;
+      const h = fxCanvas.clientHeight;
+
+      ctx.clearRect(0,0,w,h);
+      ctx.fillStyle = "rgba(0,0,0,.10)";
+      ctx.fillRect(0,0,w,h);
+
+      // petals
+      for(const p of petals){
+        p.x += p.vx + Math.sin(p.y*0.01)*0.25;
+        p.y += p.vy;
+        p.rot += p.vr;
+
+        if(p.y > h + 20){ p.y = -20; p.x = Math.random()*w; }
+        if(p.x < -30) p.x = w + 30;
+        if(p.x > w + 30) p.x = -30;
+
+        drawPetal(ctx, p);
+      }
+
+      // rain
+      ctx.strokeStyle = "rgba(200,220,255,.25)";
+      ctx.lineWidth = 1;
+      for(const d of drops){
+        d.x += d.vx;
+        d.y += d.vy;
+
+        if(d.y > h + 40){ d.y = -40; d.x = Math.random()*w; }
+        if(d.x < -40) d.x = w + 40;
+
+        ctx.globalAlpha = d.a;
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x + d.vx*2, d.y - d.len);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      fxRAF = requestAnimationFrame(loopFX);
+    }
+
+    function startFX(){
+  if(fxRunning || !fxCanvas) return;   // <-- check first
+  console.log("FX started", fxCanvas.clientWidth, fxCanvas.clientHeight);
+
+  fxRunning = true;
+  resizeFX();
+  initFX();
+  loopFX();
+}
+    function stopFX(){
+      fxRunning = false;
+      if(fxRAF) cancelAnimationFrame(fxRAF);
+      fxRAF = null;
+    }
+
+    // Cutscene helpers
+    function lockButtons(lock=true){
+      Array.from(fxBtns.querySelectorAll("button")).forEach(b=>{
+        b.disabled = lock;
+        b.style.opacity = lock ? ".65" : "1";
+        b.style.filter  = lock ? "grayscale(1)" : "none";
+      });
+    }
+    function setCut(t){ fxCut.textContent = t; }
+
+    let confirmMode = false;
+
+    // YES path -> asks "Are you sure?" with Yes/Yes
+    loveYes.addEventListener("click", () => {
+      if(confirmMode){
+        fadeToPage(4); // response page index
+        stopFX();
+        return;
+      }
+      confirmMode = true;
+      fxTitle.textContent = "Are you sure?";
+      fxSub.textContent = "No jokes. No trolling. For real.";
+      loveYes.textContent = "Yes";
+      loveNo.textContent = "Yes";
+      setCut("Okay… I trust you 💘");
+    });
+
+    // NO path + confirm Yes/Yes path
+    loveNo.addEventListener("click", async () => {
+      if(confirmMode){
+        fadeToPage(4); // response page index
+        stopFX();
+        return;
+      }
+
+      lockButtons(true);
+      setCut("Ohhh...");
+      await new Promise(r=>setTimeout(r, 3000));
+      setCut("Alright!");
+      await new Promise(r=>setTimeout(r, 3000));
+
+      fadeToPage(4); // go to response page
+      stopFX();
+    });
+  </script>
+</body>
+</html>
